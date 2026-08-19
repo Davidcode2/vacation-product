@@ -7,14 +7,14 @@ interface Props {apiBase:string; keycloakIssuer:string; clientId:string;}
 export default function TripStudio({apiBase,keycloakIssuer,clientId}:Props) {
   const [token,setToken]=useState<string>(); const [trips,setTrips]=useState<TripDocument[]>([]); const [trip,setTrip]=useState<TripDocument>();
   const [originalVersion,setOriginalVersion]=useState(0); const [status,setStatus]=useState('Starting studio…'); const [proposal,setProposal]=useState<PlanProposal>(); const [plannerMessage,setPlannerMessage]=useState('');
-  const headers=useMemo(()=>token?{authorization:`Bearer ${token}`}:{'x-demo-sub':'demo-user'},[token]);
+  const headers=useMemo<Record<string,string>>(()=>{const value:Record<string,string>={};if(token)value.authorization=`Bearer ${token}`;else value['x-demo-sub']='demo-user';return value;},[token]);
   const days=trip?projectDays(trip):[];
 
   useEffect(()=>{void boot();},[]);
   async function boot(){
     let accessToken:string|undefined;
     if(keycloakIssuer && !keycloakIssuer.includes('example.com')){const realm=keycloakIssuer.split('/realms/')[1];const url=keycloakIssuer.split('/realms/')[0];if(realm&&url){const keycloak=new Keycloak({url,realm,clientId});await keycloak.init({onLoad:'login-required',pkceMethod:'S256',checkLoginIframe:false});accessToken=keycloak.token;setToken(accessToken);}}
-    const auth=accessToken?{authorization:`Bearer ${accessToken}`}:{'x-demo-sub':'demo-user'};
+    const auth:Record<string,string>=accessToken?{authorization:`Bearer ${accessToken}`}:{'x-demo-sub':'demo-user'};
     const response=await fetch(`${apiBase}/v1/trips`,{headers:auth}); if(!response.ok){setStatus('The control plane is not reachable.');return;} const loaded=await response.json() as TripDocument[];setTrips(loaded);if(loaded[0])selectTrip(loaded[0]);setStatus(loaded.length?'All changes are local until you save.':'Create your first trip.');
   }
   function selectTrip(value:TripDocument){setTrip(structuredClone(value));setOriginalVersion(value.version);setProposal(undefined);}

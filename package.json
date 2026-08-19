@@ -13,8 +13,9 @@
     "format:check": "git diff --check"
   },
   "devDependencies": {
+    "@types/node": "^24.3.0",
     "concurrently": "^10.0.5",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.2",
     "vitest": "^4.1.11"
   },
   "engines": {"node": ">=24"}

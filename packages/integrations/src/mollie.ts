@@ -36,11 +36,12 @@ export class MollieClient {
   }
 
   private async request(path: string, init: {method?: string; headers?: Record<string, string>; body?: unknown} = {}): Promise<MolliePayment> {
-    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+    const request: RequestInit = {
       method: init.method ?? 'GET',
-      headers: {Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json', ...init.headers},
-      body: init.body === undefined ? undefined : JSON.stringify(init.body)
-    });
+      headers: {Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json', ...init.headers}
+    };
+    if (init.body !== undefined) request.body = JSON.stringify(init.body);
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, request);
     if (!response.ok) throw new Error(`Mollie API ${response.status}: ${await response.text()}`);
     return response.json() as Promise<MolliePayment>;
   }

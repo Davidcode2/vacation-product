@@ -27,7 +27,7 @@ export async function buildApp(config: AppConfig, dependencies: AppDependencies 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof AuthError) return reply.code(401).send({code: 'unauthorized', message: error.message});
     if (error instanceof ConflictError) return reply.code(409).send({code: 'version_conflict', message: error.message});
-    if ('name' in error && error.name === 'ZodError') return reply.code(400).send({code: 'invalid_input', message: error.message});
+    if (error instanceof Error && error.name === 'ZodError') return reply.code(400).send({code: 'invalid_input', message: error.message});
     app.log.error(error); return reply.code(500).send({code: 'internal_error'});
   });
 
