@@ -19,6 +19,12 @@ describe('trip domain', () => {
     ]));
   });
 
+  it('rejects a visit that extends beyond the trip boundary', () => {
+    const broken = structuredClone(sampleTrip);
+    broken.visits[0]!.end = {date: '2026-08-26', time: '10:00'};
+    expect(collectInvariantErrors(broken)).toContainEqual(expect.stringContaining('ends outside the trip'));
+  });
+
   it('applies validated AI-style operations as one new version', () => {
     const next = applyOperations(sampleTrip, [{type: 'trip.describe', subtitle: 'Slower days, better stories'}], '2026-08-19T09:00:00Z');
     expect(next.version).toBe(2);

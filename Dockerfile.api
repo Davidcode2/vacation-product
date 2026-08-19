@@ -1,0 +1,30 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.json vitest.config.ts ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/domain/package.json packages/domain/package.json
+COPY packages/artifact/package.json packages/artifact/package.json
+COPY packages/integrations/package.json packages/integrations/package.json
+RUN npm ci
+COPY apps/api apps/api
+COPY packages packages
+RUN npm run build:packages && npm run build -w @vacation/api
+
+FROM node:24-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/domain/package.json packages/domain/package.json
+COPY packages/artifact/package.json packages/artifact/package.json
+COPY packages/integrations/package.json packages/integrations/package.json
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/apps/api/dist apps/api/dist
+COPY --from=build /app/packages/domain/dist packages/domain/dist
+COPY --from=build /app/packages/artifact/dist packages/artifact/dist
+COPY --from=build /app/packages/integrations/dist packages/integrations/dist
+USER node
+EXPOSE 4000
+CMD ["node", "apps/api/dist/server.js"]

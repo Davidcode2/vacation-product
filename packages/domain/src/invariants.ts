@@ -23,6 +23,7 @@ export function collectInvariantErrors(trip: TripDocument): string[] {
     if (!spotIds.has(visit.spotId)) errors.push(`visit ${visit.id} references unknown spot ${visit.spotId}`);
     if (visit.start.date < trip.startDate || visit.start.date > trip.endDate) errors.push(`visit ${visit.id} starts outside the trip`);
     if (visit.end && visit.end.date < visit.start.date) errors.push(`visit ${visit.id} ends before it starts`);
+    if (visit.end && visit.end.date > trip.endDate) errors.push(`visit ${visit.id} ends outside the trip`);
   }
   for (const leg of trip.legs) {
     if (!visitIds.has(leg.fromVisitId) || !visitIds.has(leg.toVisitId)) errors.push(`leg ${leg.id} references an unknown visit`);

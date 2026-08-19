@@ -12,6 +12,7 @@
   "dependencies": {
     "@fastify/cors": "^11.3.0",
     "@fastify/formbody": "^9.0.0",
+    "@fastify/rate-limit": "^10.3.0",
     "@vacation/artifact": "0.1.0",
     "@vacation/domain": "0.1.0",
     "@vacation/integrations": "0.1.0",
@@ -19,5 +20,8 @@
     "pg": "^8.23.0",
     "zod": "^4.4.3"
   },
-  "devDependencies": {"@types/pg": "^8.15.6", "tsx": "^4.23.12"}
+  "devDependencies": {
+    "@types/pg": "^8.15.6",
+    "tsx": "^4.23.12"
+  }
 }

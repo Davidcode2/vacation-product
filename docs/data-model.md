@@ -30,3 +30,7 @@ The first version keeps spots within a trip aggregate. A global spot catalog
 can be extracted later when multiple trips prove deduplication and ownership
 rules. Prematurely making every place global would create moderation, merging,
 localization, and stale-data problems before the product needs them.
+
+Trip slugs are unique per owner, not globally. They are editor-facing names,
+not access capabilities; published sites use separately generated, hashed,
+revocable grants.

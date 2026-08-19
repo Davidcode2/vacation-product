@@ -8,6 +8,7 @@ export interface PaymentRecord {
 }
 export interface PublicationRecord {id: string; tripId: string; tripVersion: number; artifactHash: string; storageKey: string; status: string; expiresAt: string;}
 export interface AccessGrantRecord {id: string; publicationId: string; tokenHash: string; label: string; expiresAt: string; revokedAt?: string;}
+export interface PublicationAccess {publication: PublicationRecord; grants: AccessGrantRecord[];}
 
 export interface ProductStore {
   listTrips(ownerSubject: string): Promise<TripDocument[]>;
@@ -21,6 +22,8 @@ export interface ProductStore {
   createPublication(publication: PublicationRecord): Promise<void>;
   createAccessGrant(grant: AccessGrantRecord): Promise<void>;
   findAccessGrant(tokenHash: string): Promise<{grant: AccessGrantRecord; publication: PublicationRecord} | undefined>;
+  listPublicationAccess(tripId: string, ownerSubject: string): Promise<PublicationAccess[]>;
+  revokeAccessGrant(tripId: string, ownerSubject: string, grantId: string, revokedAt: string): Promise<boolean>;
 }
 
 export class MemoryProductStore implements ProductStore {
@@ -52,6 +55,17 @@ export class MemoryProductStore implements ProductStore {
   async createPublication(publication: PublicationRecord) { this.publications.set(publication.id, {...publication}); }
   async createAccessGrant(grant: AccessGrantRecord) { this.grants.set(grant.tokenHash, {...grant}); }
   async findAccessGrant(tokenHash: string) { const grant = this.grants.get(tokenHash); const publication = grant ? this.publications.get(grant.publicationId) : undefined; return grant && publication ? {grant: {...grant}, publication: {...publication}} : undefined; }
+  async listPublicationAccess(tripId: string, ownerSubject: string) {
+    if ((await this.getTrip(tripId, ownerSubject)) === undefined) return [];
+    return [...this.publications.values()].filter((publication) => publication.tripId === tripId).map((publication) => ({publication: {...publication}, grants: [...this.grants.values()].filter((grant) => grant.publicationId === publication.id).map((grant) => ({...grant}))}));
+  }
+  async revokeAccessGrant(tripId: string, ownerSubject: string, grantId: string, revokedAt: string) {
+    if ((await this.getTrip(tripId, ownerSubject)) === undefined) return false;
+    const entry = [...this.grants.entries()].find(([, grant]) => grant.id === grantId && this.publications.get(grant.publicationId)?.tripId === tripId);
+    if (!entry) return false;
+    entry[1].revokedAt = revokedAt;
+    return true;
+  }
 }
 
 export class PostgresProductStore implements ProductStore {
@@ -89,6 +103,20 @@ export class PostgresProductStore implements ProductStore {
   async createPublication(p: PublicationRecord) { await this.pool.query('INSERT INTO publications(id,trip_id,trip_version,artifact_hash,storage_key,status,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7)',[p.id,p.tripId,p.tripVersion,p.artifactHash,p.storageKey,p.status,p.expiresAt]); }
   async createAccessGrant(g: AccessGrantRecord) { await this.pool.query('INSERT INTO access_grants(id,publication_id,token_hash,label,expires_at) VALUES($1,$2,$3,$4,$5)',[g.id,g.publicationId,g.tokenHash,g.label,g.expiresAt]); }
   async findAccessGrant(tokenHash: string) { const result = await this.pool.query('SELECT g.*,p.trip_id,p.trip_version,p.artifact_hash,p.storage_key,p.status AS publication_status,p.expires_at AS publication_expires_at FROM access_grants g JOIN publications p ON p.id=g.publication_id WHERE g.token_hash=$1',[tokenHash]); if (!result.rowCount) return undefined; const row=result.rows[0]; return {grant:{id:row.id,publicationId:row.publication_id,tokenHash:row.token_hash,label:row.label,expiresAt:new Date(row.expires_at).toISOString(),...(row.revoked_at?{revokedAt:new Date(row.revoked_at).toISOString()}:{})},publication:{id:row.publication_id,tripId:row.trip_id,tripVersion:row.trip_version,artifactHash:row.artifact_hash,storageKey:row.storage_key,status:row.publication_status,expiresAt:new Date(row.publication_expires_at).toISOString()}}; }
+  async listPublicationAccess(tripId: string, ownerSubject: string) {
+    const result = await this.pool.query(`SELECT p.id AS publication_id,p.trip_id,p.trip_version,p.artifact_hash,p.storage_key,p.status AS publication_status,p.expires_at AS publication_expires_at,
+      g.id AS grant_id,g.token_hash,g.label,g.expires_at AS grant_expires_at,g.revoked_at
+      FROM publications p JOIN trip_projects t ON t.id=p.trip_id LEFT JOIN access_grants g ON g.publication_id=p.id
+      WHERE p.trip_id=$1 AND t.owner_subject=$2 ORDER BY p.published_at DESC,g.created_at`,[tripId,ownerSubject]);
+    const publications = new Map<string, PublicationAccess>();
+    for (const row of result.rows) {
+      let item = publications.get(row.publication_id);
+      if (!item) { item = {publication:{id:row.publication_id,tripId:row.trip_id,tripVersion:row.trip_version,artifactHash:row.artifact_hash,storageKey:row.storage_key,status:row.publication_status,expiresAt:new Date(row.publication_expires_at).toISOString()},grants:[]}; publications.set(row.publication_id,item); }
+      if (row.grant_id) item.grants.push({id:row.grant_id,publicationId:row.publication_id,tokenHash:row.token_hash,label:row.label,expiresAt:new Date(row.grant_expires_at).toISOString(),...(row.revoked_at?{revokedAt:new Date(row.revoked_at).toISOString()}:{})});
+    }
+    return [...publications.values()];
+  }
+  async revokeAccessGrant(tripId: string, ownerSubject: string, grantId: string, revokedAt: string) { const result = await this.pool.query(`UPDATE access_grants g SET revoked_at=$4 FROM publications p,trip_projects t WHERE g.id=$1 AND g.publication_id=p.id AND p.trip_id=$2 AND t.id=p.trip_id AND t.owner_subject=$3 AND g.revoked_at IS NULL RETURNING g.id`,[grantId,tripId,ownerSubject,revokedAt]); return Boolean(result.rowCount); }
 }
 
 export class ConflictError extends Error {}

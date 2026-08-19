@@ -1,10 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import TripStudio from '../components/TripStudio';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
-const keycloakIssuer = import.meta.env.PUBLIC_KEYCLOAK_ISSUER ?? '';
-const clientId = import.meta.env.PUBLIC_OIDC_CLIENT_ID ?? 'vacation-web';
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? '';
 ---
 <Base title="Trip studio — Vacation Studio" description="Arrange spots, refine the route, and publish a private itinerary.">
-  <TripStudio client:load apiBase={apiBase} keycloakIssuer={keycloakIssuer} clientId={clientId} />
+  <TripStudio client:load apiBase={apiBase} />
 </Base>

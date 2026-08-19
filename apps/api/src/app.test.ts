@@ -14,6 +14,20 @@ describe('control plane API', () => {
     expect(response.json()[0].id).toBe(sampleTrip.id);
   });
 
+  it('publishes browser auth configuration without secrets', async () => {
+    const app = await buildApp(config, {store:new MemoryProductStore()});
+    const response = await app.inject({method:'GET',url:'/v1/config'});
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({authMode:'demo',oidcClientId:'vacation-web'});
+    expect(JSON.stringify(response.json())).not.toContain('SECRET');
+  });
+
+  it('refuses ephemeral or insecure production configuration', () => {
+    expect(() => loadConfig({NODE_ENV:'production',AUTH_MODE:'demo'} as NodeJS.ProcessEnv)).toThrow('AUTH_MODE=demo');
+    expect(() => loadConfig({NODE_ENV:'production',AUTH_MODE:'keycloak',KEYCLOAK_ISSUER:'https://auth.test/realms/vacation',PUBLIC_BASE_URL:'https://vacation.test',PUBLISHED_ROOT:'/data/published'} as NodeJS.ProcessEnv)).toThrow('DATABASE_URL');
+    expect(() => loadConfig({NODE_ENV:'production',AUTH_MODE:'keycloak',KEYCLOAK_ISSUER:'https://auth.test/realms/vacation',DATABASE_URL:'postgres://db/vacation',PUBLIC_BASE_URL:'http://vacation.test',PUBLISHED_ROOT:'/data/published'} as NodeJS.ProcessEnv)).toThrow('HTTPS');
+  });
+
   it('uses optimistic versions for writes', async () => {
     const app = await buildApp(config, {store:new MemoryProductStore()});
     const changed = {...sampleTrip, version:2, title:'A changed trip'};
@@ -30,5 +44,19 @@ describe('control plane API', () => {
     expect(proposal.json().operations).toEqual([]);
     const trip = await app.inject({method:'GET',url:`/v1/trips/${sampleTrip.id}`,headers:{'x-demo-sub':'demo-user'}});
     expect(trip.json().version).toBe(1);
+  });
+
+  it('revokes published access without exposing token hashes', async () => {
+    const store = new MemoryProductStore();
+    const app = await buildApp(config, {store});
+    const published = await app.inject({method:'POST',url:`/v1/trips/${sampleTrip.id}/publish`,headers:{'x-demo-sub':'demo-user'},payload:{label:'Family'}});
+    expect(published.statusCode).toBe(200);
+    const listed = await app.inject({method:'GET',url:`/v1/trips/${sampleTrip.id}/publications`,headers:{'x-demo-sub':'demo-user'}});
+    expect(listed.statusCode).toBe(200);
+    const grant = listed.json()[0].grants[0];
+    expect(grant.tokenHash).toBeUndefined();
+    expect((await app.inject({method:'POST',url:`/v1/trips/${sampleTrip.id}/access-grants/${grant.id}/revoke`,headers:{'x-demo-sub':'demo-user'}})).statusCode).toBe(204);
+    const denied = await app.inject({method:'GET',url:new URL(published.json().accessUrl).pathname});
+    expect(denied.statusCode).toBe(404);
   });
 });

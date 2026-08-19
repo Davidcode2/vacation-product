@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseTrip, projectDays, totalCostMinor, type TripDocument } from '@vacation/domain';
+import { validateArtifact } from './validate.js';
 
 export interface ArtifactManifest {
   schemaVersion: '1.0';
@@ -46,6 +47,7 @@ export async function buildTripArtifact(input: TripDocument, root: string, creat
   await writeFile(path.join(directory, 'itinerary.md'), markdown, {flag: 'wx'}).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'EEXIST') throw error; });
   const manifest: ArtifactManifest = {schemaVersion: '1.0', tripId: trip.id, tripVersion: trip.version, hash, files: ['index.html', 'itinerary.md'], createdAt};
   await writeFile(path.join(directory, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, {flag: 'wx'}).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'EEXIST') throw error; });
+  await validateArtifact(directory);
   return manifest;
 }
 

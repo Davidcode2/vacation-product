@@ -3,7 +3,7 @@ import type { TripDocument } from './schema.js';
 export const sampleTrip: TripDocument = {
   schemaVersion: '1.0', id: '00000000-0000-4000-8000-000000000001', version: 1,
   ownerSubject: 'demo-user', slug: 'denmark-coast', title: 'Danish coast, unhurried', subtitle: 'Three days between brick harbors and North Sea wind',
-  locale: 'en', timezone: 'Europe/Copenhagen', currency: 'EUR', startDate: '2026-08-22', endDate: '2026-08-24', travelers: 2, status: 'draft',
+  locale: 'en', timezone: 'Europe/Copenhagen', currency: 'EUR', startDate: '2026-08-22', endDate: '2026-08-25', travelers: 2, status: 'draft',
   preferences: {pace: 'slow', interests: ['coast', 'food', 'history'], accessibility: [], budgetTarget: {amountMinor: 120_000, currency: 'EUR'}},
   spots: [
     {id: '00000000-0000-4000-8000-000000000101', slug: 'muenster-harbor', kind: 'place', name: 'Münster harbor', summary: 'A waterside first pause after the drive north.', location: {label: 'Hafenplatz, Münster'}, practical: ['Leave the car after check-in.'], tags: ['brick', 'walk'], media: [], links: []},

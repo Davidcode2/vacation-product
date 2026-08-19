@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - workload.yaml
+images:
+  - name: vacation-product-api
+    newName: ghcr.io/davidcode2/vacation-product-api
+    newTag: sha-REPLACE_WITH_COMMIT
+  - name: vacation-product-web
+    newName: ghcr.io/davidcode2/vacation-product-web
+    newTag: sha-REPLACE_WITH_COMMIT

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? '';
 ---
 <Base title="Vacation Studio — build the trip, keep the story" description="Plan together with AI, publish a private interactive itinerary, and keep an export forever.">
   <header class="landing-nav"><a class="wordmark" href="/"><span>VS</span> Vacation Studio</a><nav><a href="#how">How it works</a><a href="#contact">Ask a question</a><a class="button button-small" href="/app">Open studio</a></nav></header>
@@ -30,7 +30,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
     <section class="contact-section" id="contact"><div><p class="kicker">Before you pack</p><h2>Ask a product question.</h2><p>The form goes through the same server-side contact block as the rest of PAL—no email provider key in this page.</p></div><form id="contact-form"><input type="hidden" name="siteId" value="vacation"><label>Name<input name="name" required maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Question<textarea name="message" required maxlength="5000" rows="5"></textarea></label><label class="honeypot" aria-hidden="true">Company website<input name="companyWebsite" tabindex="-1" autocomplete="off"></label><button class="button" type="submit">Send question</button><p id="contact-status" role="status"></p></form></section>
   </main>
   <footer class="landing-footer"><a class="wordmark" href="/"><span>VS</span> Vacation Studio</a><p>A PAL reference product · Open source</p><a href="https://github.com/Davidcode2/vacation-product">GitHub ↗</a></footer>
-  <script define:vars={{apiBase}}>
+  <script is:inline define:vars={{apiBase}}>
     const form = document.querySelector('#contact-form'); const status = document.querySelector('#contact-status');
     form?.addEventListener('submit', async (event) => { event.preventDefault(); status.textContent = 'Sending…'; const data = Object.fromEntries(new FormData(form)); data.requestId = crypto.randomUUID(); try { const response = await fetch(`${apiBase}/contact`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}); status.textContent = response.ok ? 'Question sent.' : response.status === 503 ? 'Contact email is not configured yet.' : 'Check the form and try again.'; if(response.ok) form.reset(); } catch { status.textContent='The API is not reachable. Start the local stack and try again.'; } });
   </script>

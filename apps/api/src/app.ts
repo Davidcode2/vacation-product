@@ -4,6 +4,7 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import formbody from '@fastify/formbody';
+import rateLimit from '@fastify/rate-limit';
 import { applyOperations, createTrip, PlanOperationSchema, TripDocumentSchema } from '@vacation/domain';
 import { buildTripArtifact } from '@vacation/artifact';
 import { createContactHandler, createKeycloakVerifier, DemoPlanner, MollieClient, OpenAIPlanner, paymentOutcome, ResendClient, type Planner, type TokenVerifier } from '@vacation/integrations';
@@ -17,6 +18,7 @@ export async function buildApp(config: AppConfig, dependencies: AppDependencies 
   const app = Fastify({logger: config.NODE_ENV !== 'test', bodyLimit: 128 * 1024});
   await app.register(cors, {origin: config.NODE_ENV === 'production' ? config.PUBLIC_BASE_URL : true});
   await app.register(formbody);
+  await app.register(rateLimit, {global: false});
   const store = dependencies.store ?? new MemoryProductStore();
   const planner = dependencies.planner ?? (config.PLANNER_PROVIDER === 'openai' ? new OpenAIPlanner(config.OPENAI_API_KEY!, config.OPENAI_MODEL) : new DemoPlanner());
   const mollie = dependencies.mollie ?? (config.MOLLIE_API_KEY ? new MollieClient(config.MOLLIE_API_KEY) : undefined);
@@ -32,6 +34,7 @@ export async function buildApp(config: AppConfig, dependencies: AppDependencies 
   });
 
   app.get('/health', async () => ({status: 'ok'}));
+  app.get('/v1/config', async () => ({authMode: config.AUTH_MODE, keycloakIssuer: config.AUTH_MODE === 'keycloak' ? config.KEYCLOAK_ISSUER : undefined, oidcClientId: config.OIDC_CLIENT_ID}));
 
   app.get('/v1/trips', async (request) => store.listTrips(await requireSubject(request, config, verifier)));
   app.post<{Body:{title:string;slug:string;startDate:string;endDate:string;travelers:number;locale?:string;timezone?:string}}>('/v1/trips', async (request, reply) => {
@@ -107,6 +110,20 @@ export async function buildApp(config: AppConfig, dependencies: AppDependencies 
     return {publicationId, tripVersion:trip.version, expiresAt, accessUrl:`${config.PUBLIC_BASE_URL}/s/${token}/`, exportUrl:`${config.PUBLIC_BASE_URL}/s/${token}/itinerary.md`};
   });
 
+  app.get<{Params:{id:string}}>('/v1/trips/:id/publications', async (request, reply) => {
+    const subject = await requireSubject(request, config, verifier);
+    const trip = await store.getTrip(request.params.id, subject);
+    if (!trip) return reply.code(404).send({code:'not_found'});
+    const publications = await store.listPublicationAccess(trip.id, subject);
+    return publications.map(({publication,grants}) => ({...publication, grants: grants.map(({tokenHash: _tokenHash,...grant}) => grant)}));
+  });
+
+  app.post<{Params:{id:string;grantId:string}}>('/v1/trips/:id/access-grants/:grantId/revoke', async (request, reply) => {
+    const subject = await requireSubject(request, config, verifier);
+    const revoked = await store.revokeAccessGrant(request.params.id, subject, request.params.grantId, now().toISOString());
+    return revoked ? reply.code(204).send() : reply.code(404).send({code:'not_found'});
+  });
+
   app.get<{Params:{token:string;'*':string}}>('/s/:token/*', async (request, reply) => {
     const match = await store.findAccessGrant(hashToken(request.params.token));
     if (!match || match.grant.revokedAt || match.grant.expiresAt <= now().toISOString() || match.publication.expiresAt <= now().toISOString()) return reply.code(404).send({code:'not_found'});
@@ -117,7 +134,7 @@ export async function buildApp(config: AppConfig, dependencies: AppDependencies 
   });
 
   const contact = config.CONTACT_RECIPIENT && resend ? createContactHandler({vacation:{allowedOrigins:[config.PUBLIC_BASE_URL],from:config.EMAIL_FROM,recipient:config.CONTACT_RECIPIENT,subjectPrefix:'Vacation Product'}}, (message) => resend.send(message)) : undefined;
-  app.post<{Body:Record<string,unknown>}>('/contact', async (request, reply) => {
+  app.post<{Body:Record<string,unknown>}>('/contact', {config:{rateLimit:{max:5,timeWindow:'10 minutes'}}}, async (request, reply) => {
     if (!contact) return reply.code(503).send({code:'contact_not_configured'});
     const result = await contact(request.headers.origin, request.body);
     return reply.code(result.status).send({code:result.code});

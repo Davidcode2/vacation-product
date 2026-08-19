@@ -16,6 +16,11 @@ entitlements, publications, grants, and expiry. Generated sites contain only a
 versioned trip document and presentation assets. They contain no provider
 credentials, access secrets, or mutable business state.
 
+The production workload is one Pod with two purpose-built containers: an
+unprivileged Nginx web container and a non-root Node API container. Customer
+artifacts share the mounted publication store and access gateway; a new trip
+never creates a Deployment, Service, Ingress, or certificate.
+
 ## Aggregate boundary
 
 A trip document is stored as one versioned JSONB aggregate. This is deliberate:

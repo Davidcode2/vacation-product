@@ -1,0 +1,23 @@
+.trip-heading > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.title-input,
+.subtitle-input {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+}
+
+.title-input {
+  font-size: clamp(2.6rem, 4vw, 4.4rem);
+}
+
+.subtitle-input {
+  line-height: 1.45;
+}
+
+.trip-heading dl {
+  flex: none;
+}

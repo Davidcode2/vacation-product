@@ -6,9 +6,12 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @vacation/api\" \"npm run dev -w @vacation/web\"",
-    "build": "npm run build -w @vacation/domain && npm run build -w @vacation/integrations && npm run build -w @vacation/artifact && npm run build -w @vacation/api && npm run build -w @vacation/web",
+    "build:packages": "npm run build -w @vacation/domain && npm run build -w @vacation/integrations && npm run build -w @vacation/artifact",
+    "build": "npm run build:packages && npm run build -w @vacation/api && npm run build -w @vacation/web",
     "check": "npm run typecheck --workspaces --if-present && npm test",
+    "pretest": "npm run build:packages",
     "test": "vitest run",
+    "validate:web-artifact": "node scripts/validate-web-artifact.mjs apps/web/dist",
     "test:watch": "vitest",
     "format:check": "git diff --check"
   },
