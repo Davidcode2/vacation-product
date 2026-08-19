@@ -1,0 +1,21 @@
+{
+  "name": "vacation-product",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @vacation/api\" \"npm run dev -w @vacation/web\"",
+    "build": "npm run build -w @vacation/domain && npm run build -w @vacation/integrations && npm run build -w @vacation/artifact && npm run build -w @vacation/api && npm run build -w @vacation/web",
+    "check": "npm run typecheck --workspaces --if-present && npm test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format:check": "git diff --check"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "engines": {"node": ">=24"}
+}

@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
+---
+<Base title="Vacation Studio — build the trip, keep the story" description="Plan together with AI, publish a private interactive itinerary, and keep an export forever.">
+  <header class="landing-nav"><a class="wordmark" href="/"><span>VS</span> Vacation Studio</a><nav><a href="#how">How it works</a><a href="#contact">Ask a question</a><a class="button button-small" href="/app">Open studio</a></nav></header>
+  <main>
+    <section class="landing-hero">
+      <div class="hero-copy"><p class="kicker">Your trip, made navigable</p><h1>Collect the <em>spots.</em><br>We’ll find the route.</h1><p class="hero-lead">Shape a real itinerary in conversation, move every stop by hand, then publish one private travel site your whole group can actually use.</p><div class="hero-actions"><a class="button" href="/app">Plan a demo trip <span>↗</span></a><a class="text-link" href="#how">See the product flow ↓</a></div></div>
+      <div class="route-board" aria-label="Example route from Münster to Ribe and the Wadden Sea">
+        <div class="route-line"></div>
+        <article class="route-ticket ticket-one"><span>Sat · 17:00</span><strong>Münster harbor</strong><small>First pause north</small></article>
+        <article class="route-ticket ticket-two"><span>Sun · 14:00</span><strong>Ribe old town</strong><small>Cobbles & cathedral</small></article>
+        <article class="route-ticket ticket-three"><span>Mon · 10:00</span><strong>Wadden Sea</strong><small>Go with a guide</small></article>
+        <i class="pin pin-one"></i><i class="pin pin-two"></i><i class="pin pin-three"></i>
+      </div>
+    </section>
+
+    <section class="proof-strip"><span>AI suggestions stay reviewable</span><span>Private access expires</span><span>Export the exact site</span><span>One price, no subscription</span></section>
+
+    <section class="how" id="how"><header><p class="kicker">A calmer planning loop</p><h2>From a pile of ideas to one route.</h2></header><div class="steps">
+      <article><span>Collect</span><h3>Every place becomes a spot.</h3><p>Save a beach, hotel, meal, ferry, or half-formed idea once. Scheduling comes later.</p></article>
+      <article><span>Arrange</span><h3>Visits make the timeline.</h3><p>Place spots on days, connect the travel legs, and let the UI derive bases and daily budgets.</p></article>
+      <article><span>Refine</span><h3>Ask AI for a proposal.</h3><p>It returns visible operations and assumptions. You accept changes; the model never edits in secret.</p></article>
+      <article><span>Share</span><h3>Publish one private field guide.</h3><p>Pay once, send an expiring link, and download the immutable site and written itinerary.</p></article>
+    </div></section>
+
+    <section class="product-note"><div><p class="kicker">Built for the road</p><h2>The website is an artifact, not your account.</h2></div><p>Your project, payment, access grants, and expiry remain in the control plane. The shared travel site is cheap to host, easy to revoke, and yours to export.</p></section>
+
+    <section class="contact-section" id="contact"><div><p class="kicker">Before you pack</p><h2>Ask a product question.</h2><p>The form goes through the same server-side contact block as the rest of PAL—no email provider key in this page.</p></div><form id="contact-form"><input type="hidden" name="siteId" value="vacation"><label>Name<input name="name" required maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Question<textarea name="message" required maxlength="5000" rows="5"></textarea></label><label class="honeypot" aria-hidden="true">Company website<input name="companyWebsite" tabindex="-1" autocomplete="off"></label><button class="button" type="submit">Send question</button><p id="contact-status" role="status"></p></form></section>
+  </main>
+  <footer class="landing-footer"><a class="wordmark" href="/"><span>VS</span> Vacation Studio</a><p>A PAL reference product · Open source</p><a href="https://github.com/Davidcode2/vacation-product">GitHub ↗</a></footer>
+  <script define:vars={{apiBase}}>
+    const form = document.querySelector('#contact-form'); const status = document.querySelector('#contact-status');
+    form?.addEventListener('submit', async (event) => { event.preventDefault(); status.textContent = 'Sending…'; const data = Object.fromEntries(new FormData(form)); data.requestId = crypto.randomUUID(); try { const response = await fetch(`${apiBase}/contact`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}); status.textContent = response.ok ? 'Question sent.' : response.status === 503 ? 'Contact email is not configured yet.' : 'Check the form and try again.'; if(response.ok) form.reset(); } catch { status.textContent='The API is not reachable. Start the local stack and try again.'; } });
+  </script>
+</Base>

@@ -1,0 +1,20 @@
+{
+  "name": "@vacation/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.5",
+    "@astrojs/react": "^6.0.3",
+    "@vacation/domain": "0.1.0",
+    "astro": "^7.2.3",
+    "keycloak-js": "^26.2.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  }
+}

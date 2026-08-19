@@ -1,0 +1,17 @@
+{
+  "name": "@vacation/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {".": "./src/index.ts"},
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vacation/domain": "0.1.0",
+    "jose": "^6.2.9",
+    "openai": "^7.5.0",
+    "zod": "^4.4.3"
+  }
+}
