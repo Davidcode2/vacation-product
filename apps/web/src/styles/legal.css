@@ -1,0 +1,102 @@
+.landing-footer nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.legal-page {
+  min-height: calc(100vh - 8rem);
+  padding: clamp(4rem, 8vw, 8rem) clamp(1.25rem, 6vw, 7rem);
+  background:
+    linear-gradient(90deg, transparent 49.8%, #c7dcda66 50%, transparent 50.2%),
+    var(--mist);
+}
+
+.legal-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2rem;
+  align-items: end;
+  max-width: 78rem;
+  margin: 0 auto 4rem;
+}
+
+.legal-heading h1 {
+  margin: .5rem 0 0;
+  font: 700 clamp(4rem, 8vw, 8rem)/.82 'Bricolage Grotesque';
+  letter-spacing: -.065em;
+}
+
+.legal-stamp {
+  display: grid;
+  place-content: center;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 2px solid var(--coral);
+  border-radius: 50%;
+  padding: 1.5rem;
+  text-align: center;
+  font: 500 .62rem/1.5 'IBM Plex Mono';
+  text-transform: uppercase;
+  transform: rotate(4deg);
+}
+
+.legal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 78rem;
+  margin: auto;
+  border: 1px solid var(--line);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.legal-grid section {
+  min-height: 15rem;
+  padding: clamp(1.5rem, 3vw, 3rem);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-grid section:nth-child(even) { border-right: 0; }
+
+.legal-grid h2 {
+  margin: .75rem 0 1.5rem;
+  font: 700 clamp(1.7rem, 3vw, 2.7rem)/.95 'Bricolage Grotesque';
+}
+
+.legal-grid p,
+.legal-grid address {
+  color: var(--muted);
+  font-style: normal;
+  line-height: 1.8;
+}
+
+.legal-grid a {
+  color: var(--atlantic);
+  font-weight: 700;
+}
+
+.legal-label {
+  margin: 0 !important;
+  color: var(--coral) !important;
+  font: 500 .65rem/1.4 'IBM Plex Mono' !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.legal-wide {
+  grid-column: 1 / -1;
+  min-height: auto !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+}
+
+@media (max-width: 700px) {
+  .landing-footer nav { display: grid; }
+  .legal-heading { grid-template-columns: 1fr; }
+  .legal-stamp { display: none; }
+  .legal-grid { grid-template-columns: 1fr; }
+  .legal-grid section,
+  .legal-grid section:nth-child(even) { border-right: 0; }
+  .legal-wide { grid-column: auto; }
+}
