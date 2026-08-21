@@ -5,12 +5,12 @@ the following operator-owned configuration and external verification.
 
 ## 1. Choose the public surface
 
-1. Pick the canonical HTTPS hostname.
-2. Route it to the `vacation-product` Service.
-3. Set `PUBLIC_BASE_URL` to that exact origin.
-4. Replace both `sha-REPLACE_WITH_COMMIT` values in
-   `deploy/kubernetes/kustomization.yaml` with one verified commit SHA.
-5. Set `PUBLISHED_ROOT=/data/published` in `vacation-product-env`.
+The selected production origin is `https://travel.jakob-lingel.dev`.
+Draft app-of-apps PR [#18](https://github.com/Davidcode2/app-of-apps/pull/18)
+adds its TLS Ingress, sets `PUBLIC_BASE_URL`, and keeps
+`PUBLISHED_ROOT=/data/published`. Both product image overrides now use the
+same immutable full source tag,
+`sha-88bf2361a71afc0500d383a9442bba02fc16f809`.
 
 The web image uses same-origin API requests. Its Nginx container proxies API,
 contact, webhook, health, and artifact paths to the API container in the same
@@ -18,13 +18,14 @@ Pod.
 
 ## 2. Provision identity
 
-Use PAL `auth-keycloak-operator` against the existing Hostzero operator:
+Keycloak operator PR [#1](https://github.com/Davidcode2/keycloak-operator/pull/1)
+uses PAL `auth-keycloak-operator` against the existing Hostzero operator:
 
-- realm: choose a stable lowercase realm;
+- realm: `vacation`;
 - SPA client: `vacation-web`;
-- exact redirect URI: `<PUBLIC_BASE_URL>/app` and the Keycloak adapter callback
-  paths it emits;
-- web origin: the exact public origin;
+- exact login redirect URI: `https://travel.jakob-lingel.dev/app`;
+- exact logout redirect URI: `https://travel.jakob-lingel.dev/`;
+- web origin: `https://travel.jakob-lingel.dev`;
 - PKCE: S256; implicit and direct grants: disabled;
 - API audience: `vacation-api`.
 
@@ -36,9 +37,12 @@ Complete login, refresh, logout, wrong-audience, and cross-account tests.
 
 ## 3. Create the database and secret
 
-Create PostgreSQL credentials in the platform secret store, apply
-`db/migrations/001_initial.sql`, then set `DATABASE_URL`. Create the
-`vacation-product-env` Secret without committing its values.
+Infra PR [#59](https://github.com/Davidcode2/infra/pull/59) defines the DNS and
+`/vacation-product/db/{user,name,password}` SSM parameters. Draft app-of-apps
+PR #18 uses External Secrets Operator to construct `DATABASE_URL` and the
+`vacation-product-env` Secret, provisions PostgreSQL, and applies
+`001_initial.sql` followed by `002_owner_scoped_trip_slugs.sql` through an
+idempotent migration ledger.
 
 ## 4. Enable planning
 
@@ -69,9 +73,11 @@ segment; broadcasts must remain draft-first.
 
 ## 7. Supply legal and operational policy
 
-Before a public commercial launch, provide the responsible business identity,
-imprint/legal-notice content, privacy policy, terms, refund/cancellation terms,
-cookie/analytics decision, support address, artifact retention/recovery window,
+The public `/legal` route reuses the responsible business identity, address,
+contact, business identification number, content responsibility, and dispute
+resolution statement already published by `business-website`. Before a public
+commercial launch, additionally provide the privacy policy, terms,
+refund/cancellation terms, cookie/analytics decision, support address, artifact retention/recovery window,
 and deletion/export process. Have the final copy reviewed for the target market.
 
 ## 8. Promote through GitOps

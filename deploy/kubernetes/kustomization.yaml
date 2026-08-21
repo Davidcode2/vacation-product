@@ -5,7 +5,7 @@ resources:
 images:
   - name: vacation-product-api
     newName: ghcr.io/davidcode2/vacation-product-api
-    newTag: sha-REPLACE_WITH_COMMIT
+    newTag: sha-88bf2361a71afc0500d383a9442bba02fc16f809
   - name: vacation-product-web
     newName: ghcr.io/davidcode2/vacation-product-web
-    newTag: sha-REPLACE_WITH_COMMIT
+    newTag: sha-88bf2361a71afc0500d383a9442bba02fc16f809
